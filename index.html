@@ -200,6 +200,14 @@ const DEFAULTS = () => ({
 });
 
 let S = DEFAULTS();
+let mode = "none";           /* cloud = 대화창 서버 · local = 이 브라우저 · none = 저장 불가 */
+const LS = {
+  ok() { try { localStorage.setItem("__t", "1"); localStorage.removeItem("__t"); return true; } catch (e) { return false; } },
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+  keys(pre) { const o = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf(pre) === 0) o.push(k); } } catch (e) {} return o; }
+};
 let cloud = true;
 let tab = "orders";
 let ordersFilter = "todo";
@@ -207,28 +215,44 @@ let statsMode = "day";
 
 /* ---------- storage ---------- */
 async function load() {
-  try {
-    const r = await window.storage.get(KEY);
-    if (r && r.value) { const d = JSON.parse(r.value); S = Object.assign(DEFAULTS(), d); }
-  } catch (e) {
-    try { await window.storage.set(KEY, JSON.stringify(S)); }
-    catch (e2) { cloud = false; }
+  if (window.storage && window.storage.get) {
+    try {
+      const r = await window.storage.get(KEY);
+      mode = "cloud"; cloud = true;
+      if (r && r.value) S = Object.assign(DEFAULTS(), JSON.parse(r.value));
+      return;
+    } catch (e) {
+      try { await window.storage.set(KEY, JSON.stringify(S)); mode = "cloud"; cloud = true; return; } catch (e2) {}
+    }
   }
+  if (LS.ok()) {
+    mode = "local"; cloud = true;
+    const v = LS.get(KEY);
+    if (v) { try { S = Object.assign(DEFAULTS(), JSON.parse(v)); } catch (e) {} }
+    return;
+  }
+  mode = "none"; cloud = false;
 }
 let saveTimer = null, saving = false;
 function save(msg) {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
-    if (!cloud) { toast("저장 공간을 쓸 수 없어 이 기기에만 남습니다"); return; }
+    if (mode === "none") { toast("저장 공간이 없습니다 — 백업 파일을 꼭 내려받으세요"); return; }
     saving = true; syncLabel();
-    try { await window.storage.set(KEY, JSON.stringify(S)); await snapshot(); if (msg) toast(msg); }
-    catch (e) { toast("저장하지 못했습니다. 잠시 후 다시 시도하세요"); }
+    if (mode === "cloud") {
+      try { await window.storage.set(KEY, JSON.stringify(S)); await snapshot(); if (msg) toast(msg); }
+      catch (e) { toast("저장하지 못했습니다. 잠시 후 다시 시도하세요"); }
+    } else {
+      if (LS.set(KEY, JSON.stringify(S))) { await snapshot(); if (msg) toast(msg); }
+      else toast("저장 공간이 가득 찼습니다 — 백업을 내려받으세요");
+    }
     saving = false; syncLabel();
   }, 250);
 }
 function syncLabel() {
   const n = S.orders.filter(o => !o.shipped).length;
-  $("#sub").textContent = saving ? "저장 중…" : (cloud ? `발송 대기 ${n}건 · 자동 저장됨` : "이 기기에만 저장 중");
+  const where = mode === "cloud" ? "자동 저장됨" : mode === "local" ? "이 브라우저에 저장됨" : "저장 안 됨";
+  $("#sub").textContent = saving ? "저장 중…" : `발송 대기 ${n}건 · ${where}`;
 }
 function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), 2000); }
 
@@ -253,21 +277,34 @@ const custInfo = n => Object.assign({ discount: 0, memo: "", receiver: "", phone
 
 /* 자동 스냅샷 — 날짜별로 최근 10개 보관 */
 let snapDone = "";
+const SNAP = "napkin:snap:";
 async function snapshot() {
-  if (!cloud || snapDone === today()) return;
+  if (mode === "none" || snapDone === today()) return;
   snapDone = today();
   try {
-    await window.storage.set("napkin:snap:" + today(), JSON.stringify(S));
-    const l = await window.storage.list("napkin:snap:");
-    const keys = ((l && l.keys) || []).map(k => (typeof k === "string" ? k : k.key)).sort();
-    for (const k of keys.slice(0, Math.max(0, keys.length - 10))) { try { await window.storage.delete(k); } catch (e) {} }
+    if (mode === "cloud") {
+      await window.storage.set(SNAP + today(), JSON.stringify(S));
+      const l = await window.storage.list(SNAP);
+      const keys = ((l && l.keys) || []).map(k => (typeof k === "string" ? k : k.key)).sort();
+      for (const k of keys.slice(0, Math.max(0, keys.length - 10))) { try { await window.storage.delete(k); } catch (e) {} }
+    } else {
+      LS.set(SNAP + today(), JSON.stringify(S));
+      const keys = LS.keys(SNAP).sort();
+      keys.slice(0, Math.max(0, keys.length - 10)).forEach(LS.del);
+    }
   } catch (e) { snapDone = ""; }
 }
 async function snapList() {
+  if (mode === "local") return LS.keys(SNAP).sort().reverse();
   try {
-    const l = await window.storage.list("napkin:snap:");
+    const l = await window.storage.list(SNAP);
     return ((l && l.keys) || []).map(k => (typeof k === "string" ? k : k.key)).sort().reverse();
   } catch (e) { return []; }
+}
+async function snapGet(k) {
+  if (mode === "local") return LS.get(k);
+  const r = await window.storage.get(k);
+  return r && r.value;
 }
 
 /* ---------- helpers ---------- */
@@ -758,9 +795,11 @@ function renderSet() {
 
     <div class="eyebrow">저장과 백업</div>
     <div class="card">
-      <div class="small muted" style="margin-bottom:12px">${cloud
-        ? "입력할 때마다 서버에 자동 저장되고, 하루에 한 번 그날의 사본이 따로 남습니다. 폰에서 앱을 지워도 같은 계정으로 열면 그대로 있습니다."
-        : "서버 저장을 쓸 수 없는 상태입니다. 아래 백업을 꼭 남겨두세요."}</div>
+      <div class="small muted" style="margin-bottom:12px">${mode === "cloud"
+        ? "지금은 <b>대화창 서버</b>에 저장 중입니다. 입력할 때마다 자동 저장되고, 하루 한 번 그날의 사본이 따로 남습니다."
+        : mode === "local"
+        ? "지금은 <b>이 브라우저</b>에 저장 중입니다. 입력할 때마다 자동 저장되지만, 브라우저 데이터를 지우면 함께 사라집니다. 파일 백업을 주기적으로 남겨주세요."
+        : "저장 공간을 쓸 수 없는 상태입니다. 창을 닫기 전에 아래 백업을 꼭 남기세요."}</div>
       <div class="row" style="margin-bottom:8px">
         <button class="btn" style="flex:1" data-act="export">파일로 내려받기</button>
         <button class="btn" style="flex:1" data-act="import">파일에서 되살리기</button></div>
@@ -915,7 +954,7 @@ document.addEventListener("click", e => {
       const ks = await snapList();
       $("#shBody").innerHTML = ks.length
         ? `<p class="small muted" style="margin:0 0 12px">하루에 한 번 남는 사본입니다. 실수로 지웠을 때 그날로 되돌릴 수 있습니다.</p>
-           <div class="card">${ks.map(k => `<div class="list-row"><span style="flex:1" class="strong num">${k.replace("napkin:snap:", "").replace(/-/g, ".")}</span>
+           <div class="card">${ks.map(k => `<div class="list-row"><span style="flex:1" class="strong num">${k.replace(SNAP, "").replace(/-/g, ".")}</span>
              <button class="btn sm" data-act="snapget" data-k="${k}">되살리기</button></div>`).join("")}</div>`
         : `<div class="empty"><div class="t">사본이 아직 없습니다</div><div class="small">주문을 저장하면 그날의 사본이 남습니다.</div></div>`;
       $("#shFoot").style.display = "none";
@@ -925,9 +964,9 @@ document.addEventListener("click", e => {
   if (a === "snapget") {
     (async () => {
       try {
-        const r = await window.storage.get(b.dataset.k);
-        const d = JSON.parse(r.value);
-        if (!confirm(`${b.dataset.k.replace("napkin:snap:", "")} 사본으로 되돌립니다. 지금 내용은 덮어써집니다.`)) return;
+        const v = await snapGet(b.dataset.k);
+        const d = JSON.parse(v);
+        if (!confirm(`${b.dataset.k.replace(SNAP, "")} 사본으로 되돌립니다. 지금 내용은 덮어써집니다.`)) return;
         S = Object.assign(DEFAULTS(), d); snapDone = ""; save("되살렸습니다"); closeSheet(); render();
       } catch (e) { toast("사본을 불러오지 못했습니다"); }
     })();
@@ -984,6 +1023,6 @@ $("#newBtn").addEventListener("click", () => openOrder(null));
 (async function () {
   await load();
   go("orders");
-  if (!cloud) toast("서버 저장을 쓸 수 없습니다 — 설정에서 백업하세요");
+  if (mode === "none") toast("저장 공간이 없습니다 — 설정에서 백업하세요");
 })();
 </script>
