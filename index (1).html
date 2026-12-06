@@ -1,0 +1,1154 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>냅킨 주문관리</title>
+<style>
+:root{
+  --bg:#F1EFF4; --card:#FFFFFF; --ink:#1E1A24; --muted:#7B7486; --faint:#A9A2B4;
+  --line:#E5E1EB; --accent:#B0356A; --accent-soft:#FBECF3; --ok:#2C7A63; --ok-soft:#E8F4F0;
+  --warn:#B4560E; --r:14px;
+  --pad:16px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+  font-size:15px; line-height:1.45; -webkit-font-smoothing:antialiased;
+}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+#app{max-width:520px;margin:0 auto;min-height:100vh;padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+header.top{
+  position:sticky;top:0;z-index:20;background:rgba(241,239,244,.92);backdrop-filter:blur(10px);
+  padding:calc(10px + env(safe-area-inset-top)) var(--pad) 10px;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:10px;
+}
+header.top h1{font-size:19px;font-weight:800;letter-spacing:-.03em;margin:0;flex:1}
+header.top .sub{font-size:12px;color:var(--muted);font-weight:500}
+.view{padding:14px var(--pad) 24px;display:none}
+.view.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.card + .card{margin-top:10px}
+.row{display:flex;align-items:center;gap:8px}
+.spread{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.muted{color:var(--muted)}
+.faint{color:var(--faint)}
+.small{font-size:12.5px}
+.strong{font-weight:700}
+.eyebrow{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--faint);text-transform:uppercase;margin:22px 2px 8px}
+.eyebrow:first-child{margin-top:4px}
+
+/* buttons */
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 14px;border-radius:11px;
+  background:var(--card);border:1px solid var(--line);font-weight:700;font-size:14px}
+.btn:active{transform:scale(.985)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.ghost{background:transparent}
+.btn.sm{padding:7px 11px;font-size:13px;border-radius:9px}
+.btn.wide{width:100%}
+.btn.danger{color:#B3261E;border-color:#F0D4D2;background:#FDF2F1}
+.btn[disabled]{opacity:.4}
+.seg{display:flex;background:#E7E3EE;border-radius:11px;padding:3px;gap:3px}
+.seg button{flex:1;padding:8px 6px;border-radius:9px;font-size:13.5px;font-weight:700;color:var(--muted)}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(30,26,36,.08)}
+
+/* inputs */
+label.f{display:block;margin-bottom:12px}
+label.f > span{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px}
+input,select,textarea{
+  width:100%;padding:12px;border:1px solid var(--line);border-radius:11px;background:#fff;
+  font:inherit;color:var(--ink);appearance:none;font-size:16px
+}
+input:focus,select,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+textarea{min-height:64px;resize:vertical}
+
+/* heart chip */
+.hs{display:inline-flex;align-items:center;gap:5px;vertical-align:middle}
+svg.heart{display:block;flex:none}
+
+/* order card */
+.ocard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:13px 14px;margin-bottom:10px}
+.ocard.shipped{opacity:.62}
+.ocard .who{font-weight:800;font-size:16px;letter-spacing:-.02em}
+.ocard .when{font-size:12px;color:var(--faint);font-weight:600}
+.hearts{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 9px}
+.hchip{display:inline-flex;align-items:center;gap:5px;background:#F6F4F9;border:1px solid var(--line);
+  border-radius:999px;padding:4px 9px 4px 6px;font-size:12.5px;font-weight:650}
+.tot{font-size:17px;font-weight:800;letter-spacing:-.02em}
+.tag{font-size:11px;font-weight:800;padding:3px 7px;border-radius:6px;background:#F0EDF5;color:var(--muted)}
+.tag.half{background:var(--accent-soft);color:var(--accent)}
+.tag.sent{background:var(--ok-soft);color:var(--ok)}
+.acts{display:flex;gap:7px;margin-top:11px;border-top:1px solid var(--line);padding-top:11px}
+.acts .btn{flex:1}
+
+/* swatch grid */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px}
+.sw{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:7px 8px;background:#fff}
+.sw .nm{flex:1;font-size:13.5px;font-weight:650;letter-spacing:-.01em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sw.has{border-color:var(--accent);background:var(--accent-soft)}
+.stp{display:flex;align-items:center;gap:2px}
+.stp button{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:#fff;font-weight:800;font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center}
+.stp .q{min-width:20px;text-align:center;font-weight:800;font-size:14px}
+.pick{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:9px;background:#fff}
+.pick.on{border-color:var(--accent);background:var(--accent-soft)}
+.pick .nm{font-size:13.5px;font-weight:650}
+
+/* sheet */
+.scrim{position:fixed;inset:0;background:rgba(24,20,30,.42);z-index:40;display:none}
+.scrim.on{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--bg);border-radius:20px 20px 0 0;
+  max-width:520px;margin:0 auto;max-height:94vh;display:flex;flex-direction:column;transform:translateY(100%);
+  transition:transform .22s ease;box-shadow:0 -8px 30px rgba(24,20,30,.18)}
+.sheet.on{transform:translateY(0)}
+.sheet .sh{padding:14px var(--pad) 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;
+  background:var(--bg);border-radius:20px 20px 0 0}
+.sheet .sh h2{margin:0;font-size:17px;font-weight:800;flex:1;letter-spacing:-.02em}
+.sheet .sb{overflow-y:auto;padding:14px var(--pad);-webkit-overflow-scrolling:touch}
+.sheet .sf{padding:12px var(--pad) calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
+
+/* tabbar */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;max-width:520px;margin:0 auto;
+  background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border-top:1px solid var(--line);
+  display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{padding:9px 0 8px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--faint);font-size:11px;font-weight:700;position:relative}
+nav.tabs button.on{color:var(--accent)}
+nav.tabs .dot{position:absolute;top:6px;right:calc(50% - 20px);min-width:16px;height:16px;border-radius:9px;background:var(--accent);
+  color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 4px}
+
+/* stats */
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 13px}
+.kpi .k{font-size:11.5px;font-weight:800;color:var(--faint);letter-spacing:.02em}
+.kpi .v{font-size:20px;font-weight:800;letter-spacing:-.03em;margin-top:3px}
+.kpi .c{font-size:11.5px;color:var(--muted);font-weight:600}
+.bar{margin-bottom:9px}
+.bar .bl{display:flex;justify-content:space-between;font-size:12.5px;font-weight:650;margin-bottom:4px}
+.bar .bt{height:7px;border-radius:5px;background:#E7E3EE;overflow:hidden}
+.bar .bf{height:100%;background:var(--accent);border-radius:5px}
+.empty{text-align:center;padding:40px 16px;color:var(--muted)}
+.empty .t{font-weight:750;color:var(--ink);margin-bottom:4px}
+.list-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.list-row:last-child{border-bottom:0}
+.cprow{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.cprow:last-child{border-bottom:0}
+.ck{font-size:11.5px;font-weight:800;color:var(--faint);letter-spacing:.02em}
+.cv{font-size:14px;font-weight:650;letter-spacing:-.01em;margin-top:2px;word-break:break-all;line-height:1.35}
+.toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(86px + env(safe-area-inset-bottom));
+  background:var(--ink);color:#fff;padding:9px 15px;border-radius:999px;font-size:13px;font-weight:700;z-index:80;
+  opacity:0;transition:.2s;pointer-events:none;max-width:88%}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#quoteWrap img{width:100%;border-radius:12px;border:1px solid var(--line);display:block}
+.hint{font-size:12px;color:var(--muted);margin-top:8px;text-align:center}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div id="app">
+  <header class="top">
+    <div style="flex:1">
+      <h1 id="ttl">주문</h1>
+      <div class="sub" id="sub">불러오는 중…</div>
+    </div>
+    <button class="btn pri sm" id="newBtn">+ 새 주문</button>
+  </header>
+
+  <section class="view on" id="v-orders"></section>
+  <section class="view" id="v-cust"></section>
+  <section class="view" id="v-stats"></section>
+  <section class="view" id="v-set"></section>
+
+  <nav class="tabs" id="tabs"></nav>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet">
+  <div class="sh"><h2 id="shTitle">제목</h2><button class="btn sm" data-act="closeSheet">닫기</button></div>
+  <div class="sb" id="shBody"></div>
+  <div class="sf" id="shFoot" style="display:none"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const KEY = "napkin:data:v1";
+const HEART = "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z";
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const won = n => (n < 0 ? "-" : "") + Math.abs(Math.round(n)).toLocaleString("ko-KR") + "원";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const $ = s => document.querySelector(s);
+function today() { const d = new Date(), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; }
+
+const DEFAULTS = () => ({
+  v: 1,
+  products: [
+    ["화이트", "#FFFFFF"], ["딸기핑크", "#F4739B"], ["살구핑크", "#F7B39C"], ["레드", "#DC3545"], ["엘로우", "#FFD43B"],
+    ["잔디그린", "#6FBF4A"], ["딥그린", "#1F6E42"], ["스카이블루", "#54B0EF"], ["딥블루", "#1F4E9C"], ["다크그레이", "#4A4750"]
+  ].map(([name, color]) => ({ id: uid(), kind: "napkin", name, color, price: 2500 }))
+    .concat([
+      ["벚꽃", "#FFC2D4"], ["빨강하트", "#E23B4E"], ["빨강단풍", "#D14A1E"], ["노랑꽃", "#FFD84D"], ["노랑별", "#FFB020"], ["초록잎", "#3FA35B"]
+    ].map(([name, color]) => ({ id: uid(), kind: "topping", name, color, price: 1000 }))),
+  shipping: [
+    { id: "normal", name: "일반택배", fee: 4000 },
+    { id: "half", name: "반값택배", fee: 2000 },
+    { id: "none", name: "직접전달", fee: 0 }
+  ],
+  orders: [],
+  customers: {},
+  texts: {
+    account: "{닉네임}님 주문 감사합니다 😊\n\n입금 계좌\nOO은행 000-000000-00-000\n예금주 홍길동\n\n총 주문액 {금액}\n입금 확인 후 바로 발송해 드릴게요!",
+    thanks: "{닉네임}님 주문해 주셔서 감사합니다 💕\n예쁘게 포장해서 보내드릴게요.\n다음에 또 찾아주세요!"
+  }
+});
+
+let S = DEFAULTS();
+let mode = "none";           /* cloud = 대화창 서버 · local = 이 브라우저 · none = 저장 불가 */
+const LS = {
+  ok() { try { localStorage.setItem("__t", "1"); localStorage.removeItem("__t"); return true; } catch (e) { return false; } },
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+  keys(pre) { const o = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf(pre) === 0) o.push(k); } } catch (e) {} return o; }
+};
+let cloud = true;
+let tab = "orders";
+let ordersFilter = "todo";
+let statsMode = "day";
+
+/* ---------- storage ---------- */
+async function load() {
+  if (window.storage && window.storage.get) {
+    try {
+      const r = await window.storage.get(KEY);
+      mode = "cloud"; cloud = true;
+      if (r && r.value) S = Object.assign(DEFAULTS(), JSON.parse(r.value));
+      return;
+    } catch (e) {
+      try { await window.storage.set(KEY, JSON.stringify(S)); mode = "cloud"; cloud = true; return; } catch (e2) {}
+    }
+  }
+  if (LS.ok()) {
+    mode = "local"; cloud = true;
+    const v = LS.get(KEY);
+    if (v) { try { S = Object.assign(DEFAULTS(), JSON.parse(v)); } catch (e) {} }
+    return;
+  }
+  mode = "none"; cloud = false;
+}
+let saveTimer = null, saving = false;
+/* 이 기기에만 저장 (동기화 표시 안 함) */
+async function persist() {
+  if (mode === "none") return false;
+  if (mode === "cloud") {
+    try { await window.storage.set(KEY, JSON.stringify(S)); await snapshot(); return true; } catch (e) { return false; }
+  }
+  if (LS.set(KEY, JSON.stringify(S))) { await snapshot(); return true; }
+  return false;
+}
+/* 입력할 때마다 호출 — 이 기기에 저장하고 구글 시트로도 보냄. force = 되살리기처럼 시트 내용을 덮어쓸 때 */
+function save(msg, force) {
+  if (force) syncForce = true;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    if (mode === "none" && !syncOn()) { toast("저장 공간이 없습니다 — 백업 파일을 꼭 내려받으세요"); return; }
+    saving = true; syncLabel();
+    const ok = await persist();
+    if (ok || syncOn()) { if (msg) toast(msg); }
+    else toast(mode === "cloud" ? "저장하지 못했습니다. 잠시 후 다시 시도하세요" : "저장 공간이 가득 찼습니다 — 백업을 내려받으세요");
+    saving = false; syncLabel();
+    markDirty();
+  }, 250);
+}
+
+/* ---------- 구글 시트 동기화 ---------- */
+const SYNC_CFG = "napkin:sync:cfg", SYNC_PEND = "napkin:sync:pending";
+let SY = (() => { try { return JSON.parse(LS.get(SYNC_CFG) || "{}"); } catch (e) { return {}; } })();
+let syncState = "off";        /* off · ok · busy · err · keyerr */
+let syncPending = LS.get(SYNC_PEND) === "1", syncForce = false;
+let editSeq = 0, pushing = false, pushAgain = false, pushTimer = null;
+const syncOn = () => !!(SY.url && SY.key);
+
+async function api(body) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 25000);
+  try {
+    const r = await fetch(SY.url, {
+      method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(Object.assign({ key: SY.key }, body)), signal: ctl.signal, redirect: "follow"
+    });
+    const j = await r.json();
+    if (!j.ok && j.error === "key") { const e = new Error("key"); e.key = true; throw e; }
+    return j;
+  } finally { clearTimeout(t); }
+}
+function setPending(v) { syncPending = v; LS.set(SYNC_PEND, v ? "1" : ""); }
+function markDirty() {
+  if (!syncOn()) return;
+  editSeq++; setPending(true);
+  clearTimeout(pushTimer); pushTimer = setTimeout(push, 600);
+}
+function syncFail(e) { syncState = e && e.key ? "keyerr" : "err"; syncLabel(); }
+
+/* 다른 기기와 동시에 고쳤을 때: 두 쪽 주문·고객·상품을 합침 (같은 항목은 이 기기 쪽 우선) */
+function mergeData(server, local) {
+  const byId = (a, b) => { const m = new Map(); a.forEach(x => m.set(x.id, x)); b.forEach(x => m.set(x.id, x)); return [...m.values()]; };
+  return Object.assign({}, server, local, {
+    products: byId(server.products || [], local.products || []),
+    orders: byId(server.orders || [], local.orders || []),
+    customers: Object.assign({}, server.customers || {}, local.customers || {})
+  });
+}
+async function push() {
+  if (!syncOn()) return;
+  if (pushing) { pushAgain = true; return; }
+  pushing = true; syncState = "busy"; syncLabel();
+  const seq = editSeq;
+  try {
+    let r = await api({ action: "put", baseRev: S.rev || 0, data: S, force: syncForce });
+    if (r.conflict) {
+      S = Object.assign(DEFAULTS(), mergeData(r.data || {}, S)); S.rev = r.rev;
+      r = await api({ action: "put", baseRev: r.rev, data: S });
+      if (r.ok) toast("다른 기기에서 바뀐 내용과 합쳤습니다");
+    }
+    if (!r.ok) throw new Error(r.error || "fail");
+    syncForce = false;
+    S.rev = r.rev; await persist();
+    if (seq === editSeq) setPending(false);
+    syncState = "ok";
+  } catch (e) { syncFail(e); }
+  pushing = false; syncLabel(); render();
+  if (pushAgain || (syncPending && seq !== editSeq)) { pushAgain = false; push(); }
+}
+async function pull(silent) {
+  if (!syncOn() || pushing) return;
+  if (syncPending) return push();
+  syncState = "busy"; syncLabel();
+  try {
+    const r = await api({ action: "get" });
+    if (r.data && r.rev > (S.rev || 0)) {
+      S = Object.assign(DEFAULTS(), r.data); S.rev = r.rev; await persist(); render();
+      if (!silent) toast("최신 내용을 받아왔습니다");
+    } else if (!silent) toast("이미 최신입니다");
+    syncState = "ok";
+  } catch (e) { syncFail(e); }
+  syncLabel();
+}
+async function syncConnect(url, key) {
+  SY = { url: url.trim(), key: key.trim() };
+  if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(SY.url)) { SY = {}; return toast("연결 주소는 https://script.google.com/… 으로 시작해야 합니다"); }
+  syncState = "busy"; syncLabel();
+  try {
+    const r = await api({ action: "get" });
+    if (r.data && r.rev > 0) {
+      const useSheet = !S.orders.length || confirm(
+        `구글 시트에 주문 ${r.data.orders.length}건이 있습니다.\n\n[확인] 시트 내용으로 이 기기를 맞춥니다\n[취소] 이 기기 내용(주문 ${S.orders.length}건)으로 시트를 덮어씁니다`);
+      if (useSheet) { S = Object.assign(DEFAULTS(), r.data); S.rev = r.rev; await persist(); setPending(false); }
+      else { S.rev = r.rev; syncForce = true; setPending(true); }
+    } else { syncForce = true; setPending(true); }
+    LS.set(SYNC_CFG, JSON.stringify(SY));
+    syncState = "ok"; toast("구글 시트에 연결했습니다");
+    if (syncPending) await push();
+  } catch (e) {
+    SY = {}; syncState = "off";
+    toast(e && e.key ? "비밀 키가 맞지 않습니다" : "연결하지 못했습니다 — 주소를 확인하세요");
+  }
+  render();
+}
+function syncDisconnect() {
+  SY = {}; LS.del(SYNC_CFG); setPending(false); syncState = "off"; toast("연결을 끊었습니다. 이 기기 내용은 그대로 남습니다"); render();
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") pull(true); });
+window.addEventListener("online", () => pull(true));
+
+function syncLabel() {
+  const n = S.orders.filter(o => !o.shipped).length;
+  let where = mode === "cloud" ? "자동 저장됨" : mode === "local" ? "이 브라우저에 저장됨" : "저장 안 됨";
+  if (syncOn()) where = { ok: "구글 시트와 동기화됨", busy: "동기화 중…", err: syncPending ? "동기화 대기 — 연결되면 보냄" : "동기화 안 됨 — 연결 확인",
+    keyerr: "비밀 키 오류 — 설정 확인", off: syncPending ? "동기화 대기" : "구글 시트 연결됨" }[syncState];
+  $("#sub").textContent = saving ? "저장 중…" : `발송 대기 ${n}건 · ${where}`;
+}
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), 2000); }
+
+/* 클립보드 복사 */
+function copyText(t, msg) {
+  const ok = () => toast(msg || "복사했습니다");
+  const alt = () => {
+    const ta = document.createElement("textarea");
+    ta.value = t; ta.style.cssText = "position:fixed;top:0;opacity:0";
+    document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, 999999);
+    try { document.execCommand("copy"); ok(); } catch (e) { toast("복사할 수 없습니다"); }
+    document.body.removeChild(ta);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, alt);
+  else alt();
+}
+function fillText(tpl, vars) {
+  return String(tpl || "").replace(/\{닉네임\}/g, vars.name || "").replace(/\{수령자\}/g, vars.receiver || vars.name || "")
+    .replace(/\{금액\}/g, vars.amount != null ? won(vars.amount) : "");
+}
+const custInfo = n => Object.assign({ discount: 0, memo: "", receiver: "", phone: "", address: "" }, S.customers[n] || {});
+
+/* 자동 스냅샷 — 날짜별로 최근 10개 보관 */
+let snapDone = "";
+const SNAP = "napkin:snap:";
+async function snapshot() {
+  if (mode === "none" || snapDone === today()) return;
+  snapDone = today();
+  try {
+    if (mode === "cloud") {
+      await window.storage.set(SNAP + today(), JSON.stringify(S));
+      const l = await window.storage.list(SNAP);
+      const keys = ((l && l.keys) || []).map(k => (typeof k === "string" ? k : k.key)).sort();
+      for (const k of keys.slice(0, Math.max(0, keys.length - 10))) { try { await window.storage.delete(k); } catch (e) {} }
+    } else {
+      LS.set(SNAP + today(), JSON.stringify(S));
+      const keys = LS.keys(SNAP).sort();
+      keys.slice(0, Math.max(0, keys.length - 10)).forEach(LS.del);
+    }
+  } catch (e) { snapDone = ""; }
+}
+async function snapList() {
+  if (mode === "local") return LS.keys(SNAP).sort().reverse();
+  try {
+    const l = await window.storage.list(SNAP);
+    return ((l && l.keys) || []).map(k => (typeof k === "string" ? k : k.key)).sort().reverse();
+  } catch (e) { return []; }
+}
+async function snapGet(k) {
+  if (mode === "local") return LS.get(k);
+  const r = await window.storage.get(k);
+  return r && r.value;
+}
+
+/* ---------- helpers ---------- */
+const prod = id => S.products.find(p => p.id === id);
+const byKind = k => S.products.filter(p => p.kind === k);
+const shipOf = id => S.shipping.find(s => s.id === id) || { name: "-", fee: 0 };
+function itemsTotal(o) { return o.items.reduce((s, it) => s + it.unitPrice * it.qty, 0); }
+function orderTotal(o) { return itemsTotal(o) + (o.shippingFee || 0) - (o.discount || 0); }
+function itemLabel(it) { return it.names.length > 1 ? "MIX " + it.names.join("+") : it.names[0]; }
+function custStats(name) {
+  const os = S.orders.filter(o => o.customer === name);
+  return { count: os.length, sum: os.reduce((s, o) => s + orderTotal(o), 0), orders: os.sort((a, b) => b.date.localeCompare(a.date)) };
+}
+function heartSVG(colors, size) {
+  size = size || 18;
+  const s = `width="${size}" height="${size}" viewBox="0 0 24 24" class="heart"`;
+  if (colors.length === 1)
+    return `<svg ${s}><path d="${HEART}" fill="${colors[0]}" stroke="rgba(0,0,0,.22)" stroke-width="1"/></svg>`;
+  const cid = "h" + Math.random().toString(36).slice(2, 8), w = 24 / colors.length;
+  const rects = colors.map((c, i) => `<rect x="${i * w}" y="0" width="${w + .6}" height="24" fill="${c}"/>`).join("");
+  return `<svg ${s}><defs><clipPath id="${cid}"><path d="${HEART}"/></clipPath></defs><g clip-path="url(#${cid})">${rects}</g><path d="${HEART}" fill="none" stroke="rgba(0,0,0,.22)" stroke-width="1"/></svg>`;
+}
+
+/* ---------- shell ---------- */
+const TABS = [
+  { id: "orders", label: "주문", icon: HEART },
+  { id: "cust", label: "고객", icon: "M12 12a4.5 4.5 0 100-9 4.5 4.5 0 000 9zm0 2c-4.4 0-8 2.4-8 5.4V21h16v-1.6c0-3-3.6-5.4-8-5.4z" },
+  { id: "stats", label: "매출", icon: "M4 20h3V10H4v10zm6.5 0h3V4h-3v16zM17 20h3v-7h-3v7z" },
+  { id: "set", label: "설정", icon: "M12 8a4 4 0 100 8 4 4 0 000-8zm9 4l2 1.6-1.8 3.1-2.4-.8a7.6 7.6 0 01-1.6.9L16.8 20h-3.6l-.4-2.4a7.6 7.6 0 01-1.6-.9l-2.4.8L7 14.4 9 12.8a7 7 0 010-1.6L7 9.6l1.8-3.1 2.4.8c.5-.4 1-.7 1.6-.9L13.2 4h3.6l.4 2.4c.6.2 1.1.5 1.6.9l2.4-.8L23 9.6 21 11.2c.03.26.05.53.05.8z" }
+];
+function renderTabs() {
+  const n = S.orders.filter(o => !o.shipped).length;
+  $("#tabs").innerHTML = TABS.map(t => `<button data-tab="${t.id}" class="${tab === t.id ? "on" : ""}">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="${t.icon}"/></svg>${t.label}
+    ${t.id === "orders" && n ? `<span class="dot num">${n}</span>` : ""}</button>`).join("");
+}
+function go(t) { tab = t; document.querySelectorAll(".view").forEach(v => v.classList.remove("on")); $("#v-" + t).classList.add("on");
+  $("#ttl").textContent = { orders: "주문", cust: "고객", stats: "매출", set: "설정" }[t];
+  $("#newBtn").style.display = t === "set" ? "none" : "inline-flex";
+  render(); window.scrollTo(0, 0);
+}
+function render() { renderTabs(); syncLabel(); ({ orders: renderOrders, cust: renderCust, stats: renderStats, set: renderSet }[tab])(); }
+
+/* ---------- orders ---------- */
+function renderOrders() {
+  const all = [...S.orders].sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id));
+  const list = ordersFilter === "todo" ? all.filter(o => !o.shipped) : all;
+  $("#v-orders").innerHTML = `
+    <div class="seg" style="margin-bottom:12px">
+      <button data-f="todo" class="${ordersFilter === "todo" ? "on" : ""}">발송 대기 ${all.filter(o => !o.shipped).length}</button>
+      <button data-f="all" class="${ordersFilter === "all" ? "on" : ""}">전체 ${all.length}</button>
+    </div>
+    ${list.length ? list.map(ocard).join("") : `<div class="empty"><div class="t">${ordersFilter === "todo" ? "발송할 주문이 없습니다" : "아직 주문이 없습니다"}</div>
+      <div class="small">오른쪽 위 ‘+ 새 주문’으로 추가하세요.</div></div>`}`;
+}
+function ocard(o) {
+  const sh = shipOf(o.shipping);
+  return `<div class="ocard ${o.shipped ? "shipped" : ""}">
+    <div class="spread">
+      <div data-act="cust" data-name="${esc(o.customer)}" style="flex:1;min-width:0">
+        <div class="who">${esc(o.customer)}
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#A9A2B4" stroke-width="3" style="vertical-align:1px"><path d="M9 5l7 7-7 7"/></svg></div>
+        <div class="when num">${o.date.replace(/-/g, ".")}${o.tracking ? " · 송장 " + esc(o.tracking) : ""}</div></div>
+      <div class="row">
+        ${o.shipped ? `<span class="tag sent">발송완료</span>` : ""}
+        <span class="tag ${o.shipping === "half" ? "half" : ""}">${esc(sh.name)}</span>
+      </div>
+    </div>
+    <div class="hearts">${o.items.map(it => `<span class="hchip">${heartSVG(it.colors, 15)}${esc(itemLabel(it))} ×${it.qty}</span>`).join("")}</div>
+    <div class="spread">
+      <span class="small muted num">상품 ${won(itemsTotal(o))}${o.shippingFee ? " + 택배 " + won(o.shippingFee) : ""}${o.discount ? " − 할인 " + won(o.discount) : ""}</span>
+      <span class="tot num">${won(orderTotal(o))}</span>
+    </div>
+    <div class="acts">
+      <button class="btn sm" data-act="quote" data-id="${o.id}">견적서</button>
+      <button class="btn sm" data-act="edit" data-id="${o.id}">수정</button>
+      <button class="btn sm ${o.shipped ? "" : "pri"}" data-act="ship" data-id="${o.id}">${o.shipped ? "발송 취소" : "발송 체크"}</button>
+    </div>
+  </div>`;
+}
+
+/* ---------- order editor ---------- */
+let D = null;
+function openOrder(id) {
+  const o = id ? S.orders.find(x => x.id === id) : null;
+  D = o ? {
+    id: o.id, date: o.date, customer: o.customer, shipping: o.shipping, discount: o.discount || 0,
+    memo: o.memo || "", tracking: o.tracking || "", shipped: !!o.shipped,
+    single: {}, mixes: [], topping: {}
+  } : {
+    id: null, date: today(), customer: "", shipping: "half", discount: 0, memo: "", tracking: "", shipped: false,
+    single: {}, mixes: [], topping: {}
+  };
+  if (o) o.items.forEach(it => {
+    if (it.kind === "topping") D.topping[it.ids[0]] = (D.topping[it.ids[0]] || 0) + it.qty;
+    else if (it.ids.length === 1) D.single[it.ids[0]] = (D.single[it.ids[0]] || 0) + it.qty;
+    else D.mixes.push({ ids: it.ids.slice(), qty: it.qty });
+  });
+  sheet(o ? "주문 수정" : "새 주문", drawEditor, true);
+}
+function draftItems() {
+  const out = [];
+  const mk = (ids, qty) => {
+    const ps = ids.map(prod).filter(Boolean); if (!ps.length) return null;
+    return { kind: ps[0].kind, ids: ps.map(p => p.id), names: ps.map(p => p.name), colors: ps.map(p => p.color),
+      qty, unitPrice: Math.max(...ps.map(p => p.price)) };
+  };
+  byKind("napkin").forEach(p => { const q = D.single[p.id] || 0; if (q > 0) out.push(mk([p.id], q)); });
+  D.mixes.forEach(m => { if (m.qty > 0 && m.ids.length) out.push(mk(m.ids, m.qty)); });
+  byKind("topping").forEach(p => { const q = D.topping[p.id] || 0; if (q > 0) out.push(mk([p.id], q)); });
+  return out.filter(Boolean);
+}
+function draftTotal() {
+  const items = draftItems().reduce((s, it) => s + it.unitPrice * it.qty, 0);
+  return { items, fee: shipOf(D.shipping).fee, total: items + shipOf(D.shipping).fee - (D.discount || 0) };
+}
+function drawEditor() {
+  const names = [...new Set(S.orders.map(o => o.customer))];
+  const t = draftTotal();
+  $("#shBody").innerHTML = `
+    <div class="card">
+      <label class="f"><span>주문자 (카페 닉네임)</span>
+        <input id="f-cust" list="custList" value="${esc(D.customer)}" placeholder="닉네임 입력" autocomplete="off">
+        <datalist id="custList">${names.map(n => `<option value="${esc(n)}">`).join("")}</datalist></label>
+      <label class="f" style="margin-bottom:0"><span>주문일</span><input type="date" id="f-date" value="${D.date}"></label>
+      ${D.customer && custStats(D.customer).count ? `<div class="small muted" style="margin-top:8px">${esc(D.customer)} 님 — 지금까지 ${custStats(D.customer).count}회 · ${won(custStats(D.customer).sum)}</div>` : ""}
+    </div>
+
+    <div class="eyebrow">냅킨지 · 단색</div>
+    <div class="grid">${byKind("napkin").map(p => swatch(p, D.single[p.id] || 0, "single")).join("")}</div>
+
+    <div class="eyebrow">냅킨지 · MIX <span class="faint" style="text-transform:none;letter-spacing:0">(여러 색 = 1개)</span></div>
+    ${D.mixes.map((m, i) => `<div class="card" style="padding:10px 12px;margin-bottom:8px">
+      <div class="spread"><div class="hs">${heartSVG(m.ids.map(id => (prod(id) || {}).color || "#ccc"), 20)}
+        <span class="small strong">${esc(m.ids.map(id => (prod(id) || {}).name).join(" + "))}</span></div>
+        <div class="row"><div class="stp"><button data-act="mq" data-i="${i}" data-d="-1">−</button><span class="q num">${m.qty}</span><button data-act="mq" data-i="${i}" data-d="1">+</button></div>
+        <button class="btn sm" data-act="mxdel" data-i="${i}">삭제</button></div></div></div>`).join("")}
+    <button class="btn wide" data-act="mxadd">+ MIX 조합 추가</button>
+
+    <div class="eyebrow">토핑지</div>
+    <div class="grid">${byKind("topping").map(p => swatch(p, D.topping[p.id] || 0, "topping")).join("")}</div>
+
+    <div class="eyebrow">배송 · 정산</div>
+    <div class="card">
+      <label class="f"><span>택배 종류</span>
+        <select id="f-ship">${S.shipping.map(s => `<option value="${s.id}" ${D.shipping === s.id ? "selected" : ""}>${esc(s.name)} · ${won(s.fee)}</option>`).join("")}</select></label>
+      <label class="f"><span>단골 할인 (정액, 원)</span><input type="number" inputmode="numeric" id="f-disc" value="${D.discount || 0}" min="0" step="500"></label>
+      <label class="f"><span>송장번호 (선택)</span><input id="f-track" value="${esc(D.tracking)}" placeholder="발송 후 입력" autocomplete="off"></label>
+      <label class="f" style="margin-bottom:0"><span>메모 (선택)</span><textarea id="f-memo" placeholder="주소, 요청사항 등">${esc(D.memo)}</textarea></label>
+    </div>
+    ${D.id ? `<button class="btn wide danger" data-act="del" style="margin-top:14px">이 주문 삭제</button>` : ""}
+    <div style="height:8px"></div>`;
+  $("#shFoot").style.display = "block";
+  $("#shFoot").innerHTML = `<div class="spread" style="margin-bottom:10px">
+      <span class="small muted num">상품 ${won(t.items)} + 택배 ${won(t.fee)}${D.discount ? " − 할인 " + won(D.discount) : ""}</span>
+      <span class="tot num">${won(t.total)}</span></div>
+    <button class="btn pri wide" data-act="saveOrder">${D.id ? "수정 저장" : "주문 저장"}</button>`;
+  bindEditor();
+}
+function swatch(p, q, group) {
+  return `<div class="sw ${q ? "has" : ""}">${heartSVG([p.color], 20)}<span class="nm">${esc(p.name)}</span>
+    <div class="stp"><button data-act="q" data-g="${group}" data-id="${p.id}" data-d="-1" ${q ? "" : "disabled"}>−</button>
+    <span class="q num">${q}</span><button data-act="q" data-g="${group}" data-id="${p.id}" data-d="1">+</button></div></div>`;
+}
+function bindEditor() {
+  const on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, fn); };
+  on("#f-cust", "change", e => { D.customer = e.target.value.trim(); const c = S.customers[D.customer]; if (c && c.discount && !D.id) D.discount = c.discount; drawEditor(); });
+  on("#f-date", "change", e => D.date = e.target.value);
+  on("#f-ship", "change", e => { D.shipping = e.target.value; drawEditor(); });
+  on("#f-disc", "input", e => { D.discount = Math.max(0, +e.target.value || 0); const t = draftTotal();
+    $("#shFoot").querySelector(".tot").textContent = won(t.total); });
+  on("#f-track", "input", e => D.tracking = e.target.value);
+  on("#f-memo", "input", e => D.memo = e.target.value);
+}
+function readEditorFields() {
+  const g = id => { const el = $(id); return el ? el.value : null; };
+  if (g("#f-cust") !== null) D.customer = g("#f-cust").trim();
+  if (g("#f-date")) D.date = g("#f-date");
+  if (g("#f-disc") !== null) D.discount = Math.max(0, +g("#f-disc") || 0);
+  if (g("#f-track") !== null) D.tracking = g("#f-track");
+  if (g("#f-memo") !== null) D.memo = g("#f-memo");
+}
+function saveOrder() {
+  readEditorFields();
+  if (!D.customer) { toast("주문자 닉네임을 입력하세요"); return; }
+  const items = draftItems();
+  if (!items.length) { toast("상품을 1개 이상 선택하세요"); return; }
+  const rec = { id: D.id || uid(), date: D.date, customer: D.customer, items, shipping: D.shipping,
+    shippingFee: shipOf(D.shipping).fee, discount: D.discount || 0, memo: D.memo, tracking: D.tracking,
+    shipped: D.shipped, shippedAt: D.shipped ? (S.orders.find(o => o.id === D.id) || {}).shippedAt || today() : null,
+    createdAt: D.id ? (S.orders.find(o => o.id === D.id) || {}).createdAt : new Date().toISOString() };
+  const i = S.orders.findIndex(o => o.id === rec.id);
+  if (i >= 0) S.orders[i] = rec; else S.orders.push(rec);
+  if (!S.customers[rec.customer]) S.customers[rec.customer] = { discount: 0, memo: "" };
+  save("저장했습니다"); closeSheet(); render();
+}
+
+/* MIX picker */
+let mixSel = [], mixQty = 1, mixIdx = null;
+function openMix(i) {
+  mixIdx = (i === undefined || i === null) ? null : i;
+  if (mixIdx === null) { mixSel = []; mixQty = 1; }
+  else { mixSel = D.mixes[mixIdx].ids.slice(); mixQty = D.mixes[mixIdx].qty; }
+  sheet("MIX 조합", drawMix, true);
+}
+function drawMix() {
+  const price = byKind("napkin")[0] ? byKind("napkin")[0].price : 2500;
+  $("#shBody").innerHTML = `<p class="small muted" style="margin:0 0 12px">섞어서 담을 색을 모두 고르세요. 몇 색을 골라도 <b>1개 ${won(price)}</b>입니다.</p>
+    <div class="grid">${byKind("napkin").map(p => `<div class="pick ${mixSel.includes(p.id) ? "on" : ""}" data-act="mxpick" data-id="${p.id}">
+      ${heartSVG([p.color], 20)}<span class="nm">${esc(p.name)}</span></div>`).join("")}</div>
+    <div class="card" style="margin-top:14px"><div class="spread"><span class="strong small">수량</span>
+      <div class="stp"><button data-act="mxq" data-d="-1">−</button><span class="q num">${mixQty}</span><button data-act="mxq" data-d="1">+</button></div></div></div>`;
+  $("#shFoot").style.display = "block";
+  $("#shFoot").innerHTML = `<div class="spread" style="margin-bottom:10px"><span class="hs">${mixSel.length ? heartSVG(mixSel.map(id => prod(id).color), 22) : ""}
+    <span class="small muted">${mixSel.length ? esc(mixSel.map(id => prod(id).name).join(" + ")) : "색을 고르세요"}</span></span>
+    <span class="tot num">${won(price * mixQty)}</span></div>
+    <button class="btn pri wide" data-act="mxsave" ${mixSel.length ? "" : "disabled"}>MIX 담기</button>`;
+}
+
+/* ---------- quote ---------- */
+function drawHeartC(ctx, x, y, size, colors) {
+  const p = new Path2D(HEART);
+  ctx.save(); ctx.translate(x, y); ctx.scale(size / 24, size / 24);
+  ctx.save(); ctx.clip(p);
+  const w = 24 / colors.length;
+  colors.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(i * w, 0, w + .7, 24); });
+  ctx.restore();
+  ctx.lineWidth = 1.1; ctx.strokeStyle = "rgba(0,0,0,.25)"; ctx.stroke(p);
+  ctx.restore();
+}
+function quoteCanvas(o) {
+  const W = 620, PAD = 34, LH = 44;
+  const rows = o.items.length + (o.shippingFee ? 1 : 0) + (o.discount ? 1 : 0);
+  const H = 132 + rows * LH + 96;
+  const c = document.createElement("canvas"), s = 2;
+  c.width = W * s; c.height = H * s;
+  const ctx = c.getContext("2d"); ctx.scale(s, s);
+  const F = (w, sz) => `${w} ${sz}px -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif`;
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "#E5E1EB"; ctx.lineWidth = 2; ctx.strokeRect(1, 1, W - 2, H - 2);
+  ctx.fillStyle = "#B0356A"; ctx.fillRect(0, 0, W, 6);
+
+  ctx.fillStyle = "#1E1A24"; ctx.font = F(800, 24); ctx.textBaseline = "alphabetic";
+  ctx.fillText("주문 견적서", PAD, 62);
+  ctx.font = F(600, 15); ctx.fillStyle = "#7B7486";
+  ctx.textAlign = "right"; ctx.fillText(o.date.replace(/-/g, "."), W - PAD, 62); ctx.textAlign = "left";
+  ctx.font = F(700, 16); ctx.fillStyle = "#1E1A24"; ctx.fillText(o.customer + " 님", PAD, 92);
+
+  let y = 122;
+  ctx.strokeStyle = "#E5E1EB"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(W - PAD, y); ctx.stroke();
+  y += 30;
+  o.items.forEach(it => {
+    drawHeartC(ctx, PAD, y - 16, 22, it.colors);
+    ctx.fillStyle = "#1E1A24"; ctx.font = F(650, 16);
+    ctx.fillText(`${itemLabel(it)} × ${it.qty}`, PAD + 32, y);
+    ctx.textAlign = "right"; ctx.font = F(700, 16);
+    ctx.fillText(won(it.unitPrice * it.qty), W - PAD, y); ctx.textAlign = "left";
+    y += LH;
+  });
+  if (o.shippingFee) {
+    ctx.fillStyle = "#7B7486"; ctx.font = F(650, 16);
+    ctx.fillText(shipOf(o.shipping).name, PAD + 32, y);
+    ctx.textAlign = "right"; ctx.fillText(won(o.shippingFee), W - PAD, y); ctx.textAlign = "left"; y += LH;
+  }
+  if (o.discount) {
+    ctx.fillStyle = "#B0356A"; ctx.font = F(650, 16);
+    ctx.fillText("단골 할인", PAD + 32, y);
+    ctx.textAlign = "right"; ctx.fillText("−" + won(o.discount), W - PAD, y); ctx.textAlign = "left"; y += LH;
+  }
+  y -= 14;
+  ctx.strokeStyle = "#E5E1EB"; ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(W - PAD, y); ctx.stroke();
+  y += 44;
+  ctx.fillStyle = "#7B7486"; ctx.font = F(750, 16); ctx.fillText("총 주문액", PAD, y);
+  ctx.fillStyle = "#1E1A24"; ctx.font = F(800, 26); ctx.textAlign = "right";
+  ctx.fillText(won(orderTotal(o)), W - PAD, y + 3); ctx.textAlign = "left";
+  return c;
+}
+function quoteText(o) {
+  const L = [`[주문 견적서] ${o.customer} 님 · ${o.date.replace(/-/g, ".")}`];
+  o.items.forEach(it => L.push(`· ${itemLabel(it)} × ${it.qty} = ${won(it.unitPrice * it.qty)}`));
+  if (o.shippingFee) L.push(`· ${shipOf(o.shipping).name} = ${won(o.shippingFee)}`);
+  if (o.discount) L.push(`· 단골 할인 = −${won(o.discount)}`);
+  L.push(`총 주문액 ${won(orderTotal(o))}`);
+  return L.join("\n");
+}
+function openQuote(id) {
+  const o = S.orders.find(x => x.id === id);
+  sheet("견적서", () => {
+    const url = quoteCanvas(o).toDataURL("image/png");
+    $("#shBody").innerHTML = `<div id="quoteWrap"><img src="${url}" alt="견적서"></div>
+      <div class="hint">이미지를 길게 눌러 저장하거나 바로 보낼 수 있습니다.</div>`;
+    $("#shFoot").style.display = "block";
+    $("#shFoot").innerHTML = `<div class="row" style="margin-bottom:8px">
+        <button class="btn" style="flex:1" data-act="copy" data-t="account" data-name="${esc(o.customer)}" data-id="${o.id}">계좌 복사</button>
+        <button class="btn" style="flex:1" data-act="copy" data-t="thanks" data-name="${esc(o.customer)}" data-id="${o.id}">감사 인사</button></div>
+      <div class="row"><button class="btn" style="flex:1" data-act="qtxt" data-id="${o.id}">글로 복사</button>
+      <button class="btn pri" style="flex:1" data-act="qimg" data-id="${o.id}">이미지 저장</button></div>`;
+  }, true);
+}
+
+/* ---------- customers ---------- */
+function renderCust() {
+  const names = [...new Set(S.orders.map(o => o.customer))]
+    .map(n => { const c = custStats(n);
+      c.packs = c.orders.reduce((s, o) => s + o.items.reduce((t, it) => t + it.qty, 0), 0);
+      return { n, ...c }; }).sort((a, b) => b.sum - a.sum);
+  $("#v-cust").innerHTML = names.length ? `<div class="card">${names.map(c => `
+    <div class="list-row" data-act="cust" data-name="${esc(c.n)}">
+      <div style="flex:1"><div class="strong">${esc(c.n)}</div>
+      <div class="small muted num">${c.count}회 · ${c.packs}개${S.customers[c.n] && S.customers[c.n].discount ? ` · 할인 ${won(S.customers[c.n].discount)}` : ""}</div></div>
+      <div class="num strong">${won(c.sum)}</div>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A9A2B4" stroke-width="2.5"><path d="M9 5l7 7-7 7"/></svg>
+    </div>`).join("")}</div>`
+    : `<div class="empty"><div class="t">고객 기록이 없습니다</div><div class="small">주문을 저장하면 여기에 쌓입니다.</div></div>`;
+}
+function colorTally(orders) {
+  const t = {};
+  orders.forEach(o => o.items.forEach(it => it.ids.forEach((id, i) => {
+    const p = prod(id), nm = p ? p.name : it.names[i] || "(삭제됨)";
+    t[nm] = t[nm] || { qty: 0, color: p ? p.color : it.colors[i] || "#ccc" };
+    t[nm].qty += it.qty;
+  })));
+  return Object.entries(t).sort((a, b) => b[1].qty - a[1].qty);
+}
+function openCust(name) {
+  const c = custStats(name);
+  if (!S.customers[name]) S.customers[name] = custInfo(name);
+  sheet(name, () => {
+    const info = custInfo(name);
+    const last = c.orders[0];
+    const tally = colorTally(c.orders);
+    const packs = { napkin: 0, topping: 0 };
+    c.orders.forEach(o => o.items.forEach(it => { packs[it.kind === "topping" ? "topping" : "napkin"] += it.qty; }));
+    const cp = (label, val, act) => val
+      ? `<div class="cprow"><div style="flex:1;min-width:0"><div class="ck">${label}</div><div class="cv">${esc(val)}</div></div>
+         <button class="btn sm" data-act="copy" data-t="${act}" data-name="${esc(name)}">복사</button></div>`
+      : `<div class="cprow"><div style="flex:1"><div class="ck">${label}</div><div class="cv faint">아직 없음</div></div></div>`;
+    $("#shBody").innerHTML = `
+      <div class="kpis"><div class="kpi"><div class="k">누적 주문</div><div class="v num">${c.count}회</div><div class="c num">총 ${packs.napkin + packs.topping}개</div></div>
+      <div class="kpi"><div class="k">누적 금액</div><div class="v num">${won(c.sum)}</div><div class="c num">평균 ${won(c.count ? c.sum / c.count : 0)}</div></div>
+      <div class="kpi"><div class="k">냅킨지</div><div class="v num">${packs.napkin}개</div></div>
+      <div class="kpi"><div class="k">토핑지</div><div class="v num">${packs.topping}개</div></div></div>
+      ${tally.length ? `<div class="card" style="margin-top:10px"><div class="ck" style="margin-bottom:8px">색상별 누적</div>
+        <div class="hearts" style="margin:0">${tally.map(([nm, v]) => `<span class="hchip">${heartSVG([v.color], 15)}${esc(nm)} ${v.qty}</span>`).join("")}</div>
+        <div class="small faint" style="margin-top:8px">MIX 1개는 섞인 색마다 1개씩 세어 합계가 총 개수보다 클 수 있습니다.</div></div>` : ""}
+
+      <div class="eyebrow">배송 정보</div>
+      <div class="card" style="padding:4px 14px">
+        ${cp("받는 분", info.receiver, "receiver")}
+        ${cp("연락처", info.phone, "phone")}
+        ${cp("주소", info.address, "address")}
+        <div class="cprow" style="border-bottom:0">
+          <div style="flex:1"><div class="ck">한 번에</div><div class="cv faint small">이름 · 연락처 · 주소를 한 줄씩</div></div>
+          <button class="btn sm" data-act="copy" data-t="all" data-name="${esc(name)}" ${info.receiver || info.phone || info.address ? "" : "disabled"}>전체 복사</button>
+        </div>
+      </div>
+      <button class="btn wide" style="margin-top:8px" data-act="cedit" data-name="${esc(name)}">배송 정보 입력 · 수정</button>
+
+      <div class="eyebrow">채팅방에 보낼 문구</div>
+      <div class="row">
+        <button class="btn" style="flex:1" data-act="copy" data-t="account" data-name="${esc(name)}">계좌 복사</button>
+        <button class="btn" style="flex:1" data-act="copy" data-t="thanks" data-name="${esc(name)}">감사 인사</button>
+      </div>
+      <div class="small faint" style="margin-top:7px;text-align:center">${last ? `금액은 최근 주문 ${won(orderTotal(last))} 기준입니다` : "주문이 있으면 금액이 함께 채워집니다"} · 문구는 설정에서 수정</div>
+
+      <div class="eyebrow">단골 할인 · 메모</div>
+      <div class="card">
+        <label class="f"><span>단골 할인 (정액, 원) — 다음 주문에 자동 적용</span>
+          <input type="number" inputmode="numeric" id="c-disc" value="${info.discount || 0}" min="0" step="500"></label>
+        <label class="f" style="margin-bottom:0"><span>메모</span><textarea id="c-memo" placeholder="요청사항, 선호 색상 등">${esc(info.memo || "")}</textarea></label>
+      </div>
+
+      <div class="eyebrow">이전 주문 ${c.count}건</div>
+      ${c.orders.map(o => `<div class="card" style="margin-bottom:8px">
+        <div class="spread"><span class="small strong num">${o.date.replace(/-/g, ".")} ${o.shipped ? `<span class="tag sent">발송완료</span>` : `<span class="tag">대기</span>`}</span>
+          <span class="num strong">${won(orderTotal(o))}</span></div>
+        <div class="hearts" style="margin:8px 0 0">${o.items.map(it => `<span class="hchip">${heartSVG(it.colors, 14)}${esc(itemLabel(it))} ×${it.qty}</span>`).join("")}</div>
+      </div>`).join("")}`;
+    $("#shFoot").style.display = "block";
+    $("#shFoot").innerHTML = `<button class="btn pri wide" data-act="csave" data-name="${esc(name)}">할인 · 메모 저장</button>`;
+  }, true);
+}
+function openCustEdit(name) {
+  const info = custInfo(name);
+  sheet(name + " · 배송 정보", () => {
+    $("#shBody").innerHTML = `<div class="card">
+      <label class="f"><span>받는 분</span><input id="e-recv" value="${esc(info.receiver)}" placeholder="${esc(name)}" autocomplete="off"></label>
+      <label class="f"><span>연락처</span><input id="e-phone" type="tel" inputmode="tel" value="${esc(info.phone)}" placeholder="010-0000-0000" autocomplete="off"></label>
+      <label class="f" style="margin-bottom:0"><span>주소 — 반값택배는 수령할 편의점까지</span>
+        <textarea id="e-addr" placeholder="GS25 OO점 / 도로명 주소 상세까지">${esc(info.address)}</textarea></label>
+    </div>
+    <div class="small faint" style="margin-top:10px;text-align:center">택배 앱에 붙여넣을 그대로 적어두면 편합니다.</div>`;
+    $("#shFoot").style.display = "block";
+    $("#shFoot").innerHTML = `<button class="btn pri wide" data-act="esave" data-name="${esc(name)}">배송 정보 저장</button>`;
+  }, true);
+}
+
+/* ---------- stats ---------- */
+function weekKey(ds) {
+  const d = new Date(ds + "T00:00:00"), day = (d.getDay() + 6) % 7;
+  d.setDate(d.getDate() - day);
+  const p = n => String(n).padStart(2, "0");
+  const e = new Date(d); e.setDate(e.getDate() + 6);
+  return { k: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, label: `${d.getMonth() + 1}/${d.getDate()}~${e.getMonth() + 1}/${e.getDate()}` };
+}
+function renderStats() {
+  const os = S.orders, t = today(), m = t.slice(0, 7), wk = weekKey(t).k;
+  const sum = a => a.reduce((s, o) => s + orderTotal(o), 0);
+  const day = os.filter(o => o.date === t), mon = os.filter(o => o.date.slice(0, 7) === m);
+  const week = os.filter(o => weekKey(o.date).k === wk);
+  const goods = os.reduce((s, o) => s + itemsTotal(o), 0), fees = os.reduce((s, o) => s + (o.shippingFee || 0), 0);
+
+  const groups = {};
+  os.forEach(o => {
+    const k = statsMode === "day" ? o.date : statsMode === "week" ? weekKey(o.date).k : o.date.slice(0, 7);
+    const label = statsMode === "day" ? o.date.slice(5).replace("-", "/") : statsMode === "week" ? weekKey(o.date).label : o.date.slice(0, 7).replace("-", ".");
+    (groups[k] = groups[k] || { label, sum: 0, n: 0 });
+    groups[k].sum += orderTotal(o); groups[k].n++;
+  });
+  const rows = Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 12).map(e => e[1]);
+  const max = Math.max(1, ...rows.map(r => r.sum));
+
+  const psale = {};
+  os.forEach(o => o.items.forEach(it => it.ids.forEach(id => {
+    const p = prod(id); const nm = p ? p.name : "(삭제됨)";
+    psale[nm] = psale[nm] || { qty: 0, color: p ? p.color : "#ccc", kind: p ? p.kind : "napkin" };
+    psale[nm].qty += it.qty;
+  })));
+  const plist = Object.entries(psale).sort((a, b) => b[1].qty - a[1].qty);
+
+  $("#v-stats").innerHTML = `
+    <div class="kpis">
+      <div class="kpi"><div class="k">오늘</div><div class="v num">${won(sum(day))}</div><div class="c num">${day.length}건</div></div>
+      <div class="kpi"><div class="k">이번 주</div><div class="v num">${won(sum(week))}</div><div class="c num">${week.length}건</div></div>
+      <div class="kpi"><div class="k">이번 달</div><div class="v num">${won(sum(mon))}</div><div class="c num">${mon.length}건</div></div>
+      <div class="kpi"><div class="k">전체 누적</div><div class="v num">${won(sum(os))}</div><div class="c num">${os.length}건</div></div>
+    </div>
+    <div class="card" style="margin-top:10px"><div class="spread small"><span class="muted">상품 매출</span><span class="strong num">${won(goods)}</span></div>
+      <div class="spread small" style="margin-top:6px"><span class="muted">택배비 합계</span><span class="strong num">${won(fees)}</span></div>
+      <div class="spread small" style="margin-top:6px"><span class="muted">할인 합계</span><span class="strong num">−${won(os.reduce((s, o) => s + (o.discount || 0), 0))}</span></div></div>
+
+    <div class="eyebrow">기간별</div>
+    <div class="seg" style="margin-bottom:12px">
+      ${[["day", "일별"], ["week", "주별"], ["month", "월별"]].map(([k, l]) => `<button data-s="${k}" class="${statsMode === k ? "on" : ""}">${l}</button>`).join("")}
+    </div>
+    <div class="card">${rows.length ? rows.map(r => `<div class="bar">
+        <div class="bl"><span>${r.label} <span class="faint num">${r.n}건</span></span><span class="num">${won(r.sum)}</span></div>
+        <div class="bt"><div class="bf" style="width:${Math.max(4, r.sum / max * 100)}%"></div></div></div>`).join("")
+      : `<div class="small muted" style="text-align:center;padding:12px">아직 기록이 없습니다.</div>`}</div>
+
+    <div class="eyebrow">상품별 판매 수량</div>
+    <div class="card">${plist.length ? plist.map(([nm, v]) => `<div class="list-row">
+        ${heartSVG([v.color], 18)}<span style="flex:1" class="small strong">${esc(nm)}</span>
+        <span class="num small muted">${v.kind === "napkin" ? "냅킨지" : "토핑지"}</span>
+        <span class="num strong">${v.qty}개</span></div>`).join("")
+      : `<div class="small muted" style="text-align:center;padding:12px">아직 기록이 없습니다.</div>`}
+      <div class="small faint" style="margin-top:8px">MIX 주문은 포함된 색마다 1개씩 집계됩니다.</div></div>`;
+}
+
+/* ---------- settings ---------- */
+function renderSet() {
+  const grp = k => byKind(k).map(p => `<div class="list-row" data-act="prod" data-id="${p.id}">
+      ${heartSVG([p.color], 20)}<span style="flex:1" class="strong small">${esc(p.name)}</span>
+      <span class="num small muted">${won(p.price)}</span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A9A2B4" stroke-width="2.5"><path d="M9 5l7 7-7 7"/></svg></div>`).join("");
+  $("#v-set").innerHTML = `
+    <div class="eyebrow">냅킨지 ${byKind("napkin").length}종</div>
+    <div class="card">${grp("napkin")}</div>
+    <button class="btn wide" style="margin-top:8px" data-act="prodnew" data-kind="napkin">+ 냅킨지 추가</button>
+
+    <div class="eyebrow">토핑지 ${byKind("topping").length}종</div>
+    <div class="card">${grp("topping")}</div>
+    <button class="btn wide" style="margin-top:8px" data-act="prodnew" data-kind="topping">+ 토핑지 추가</button>
+
+    <div class="eyebrow">택배비</div>
+    <div class="card">${S.shipping.map(s => `<label class="f" style="margin-bottom:10px"><span>${esc(s.name)}</span>
+      <input type="number" inputmode="numeric" data-ship="${s.id}" value="${s.fee}" min="0" step="500"></label>`).join("")}
+      <button class="btn pri wide" data-act="shipsave">택배비 저장</button></div>
+
+    <div class="eyebrow">채팅방 문구</div>
+    <div class="card">
+      <label class="f"><span>계좌 안내 — ‘계좌 복사’ 버튼에 쓰입니다</span><textarea id="t-acc" style="min-height:130px">${esc(S.texts.account)}</textarea></label>
+      <label class="f"><span>감사 인사 — ‘감사 인사’ 버튼에 쓰입니다</span><textarea id="t-thx" style="min-height:100px">${esc(S.texts.thanks)}</textarea></label>
+      <div class="small faint" style="margin:-4px 0 10px">{닉네임} {수령자} {금액} 을 넣으면 복사할 때 그 고객 정보로 바뀝니다.</div>
+      <button class="btn pri wide" data-act="tsave">문구 저장</button>
+    </div>
+
+    <div class="eyebrow">여러 기기 동기화 · 구글 시트</div>
+    <div class="card">
+      ${syncOn() ? `<div class="small muted" style="margin-bottom:12px">구글 시트에 연결되어 있습니다. 입력하면 바로 시트로 올라가고, 앱을 열 때마다 최신 내용을 받아옵니다.
+          <br><span class="faint">${esc(SY.url.replace(/^https:\/\//, "").slice(0, 46))}…</span></div>
+        <div class="row"><button class="btn pri" style="flex:1" data-act="syncnow">지금 동기화</button>
+          <button class="btn" style="flex:1" data-act="syncoff">연결 끊기</button></div>`
+      : `<div class="small muted" style="margin-bottom:12px">구글 시트를 연결하면 아이폰·아이패드·PC 어디서 열어도 같은 주문이 보입니다. 연결 주소와 비밀 키는 이 기기에만 저장됩니다.</div>
+        <label class="f"><span>연결 주소 (웹 앱 URL)</span><input id="sy-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off"></label>
+        <label class="f"><span>비밀 키</span><input id="sy-key" placeholder="Apps Script에 적은 키와 똑같이" autocomplete="off" autocapitalize="off"></label>
+        <button class="btn pri wide" data-act="syncon">연결하기</button>`}
+    </div>
+
+    <div class="eyebrow">저장과 백업</div>
+    <div class="card">
+      <div class="small muted" style="margin-bottom:12px">${mode === "cloud"
+        ? "지금은 <b>대화창 서버</b>에 저장 중입니다. 입력할 때마다 자동 저장되고, 하루 한 번 그날의 사본이 따로 남습니다."
+        : mode === "local"
+        ? "지금은 <b>이 브라우저</b>에 저장 중입니다. 입력할 때마다 자동 저장되지만, 브라우저 데이터를 지우면 함께 사라집니다. 파일 백업을 주기적으로 남겨주세요."
+        : "저장 공간을 쓸 수 없는 상태입니다. 창을 닫기 전에 아래 백업을 꼭 남기세요."}</div>
+      <div class="row" style="margin-bottom:8px">
+        <button class="btn" style="flex:1" data-act="export">파일로 내려받기</button>
+        <button class="btn" style="flex:1" data-act="import">파일에서 되살리기</button></div>
+      <div class="row" style="margin-bottom:8px">
+        <button class="btn" style="flex:1" data-act="bcopy">글자로 복사</button>
+        <button class="btn" style="flex:1" data-act="bpaste">붙여넣어 되살리기</button></div>
+      <button class="btn wide" data-act="snaps">날짜별 사본에서 되살리기</button>
+      <div class="small faint" style="margin-top:10px">주문 ${S.orders.length}건 · 고객 ${Object.keys(S.customers).length}명</div>
+    </div>
+    <div class="small muted" style="margin-top:10px;padding:0 4px;line-height:1.5">
+      가장 안전한 방법은 ‘글자로 복사’를 눌러 카카오톡 <b>나와의 채팅</b>에 붙여넣어 두는 것입니다.
+      기기가 바뀌어도 그 글을 복사해 ‘붙여넣어 되살리기’ 하면 그대로 돌아옵니다.
+    </div>
+    <div style="height:10px"></div>`;
+}
+function openProd(id, kind) {
+  const p = id ? prod(id) : { id: null, kind, name: "", color: "#F4739B", price: kind === "napkin" ? 2500 : 1000 };
+  sheet(id ? "상품 수정" : (kind === "napkin" ? "냅킨지 추가" : "토핑지 추가"), () => {
+    $("#shBody").innerHTML = `<div class="card">
+      <label class="f"><span>색상 이름</span><input id="p-name" value="${esc(p.name)}" placeholder="예: 라벤더"></label>
+      <label class="f"><span>화면 색상 — 견적서 하트에 쓰입니다</span>
+        <div class="row"><input type="color" id="p-color" value="${p.color}" style="width:64px;height:46px;padding:4px">
+        <span class="hs" id="p-prev">${heartSVG([p.color], 34)}</span></div></label>
+      <label class="f" style="margin-bottom:0"><span>판매가 (원)</span><input type="number" inputmode="numeric" id="p-price" value="${p.price}" min="0" step="100"></label>
+    </div>
+    ${p.id ? `<button class="btn wide danger" data-act="proddel" data-id="${p.id}" style="margin-top:12px">이 상품 삭제</button>
+      <div class="small faint" style="margin-top:8px;text-align:center">삭제해도 지난 주문 기록의 금액은 그대로 남습니다.</div>` : ""}`;
+    $("#p-color").addEventListener("input", e => $("#p-prev").innerHTML = heartSVG([e.target.value], 34));
+    $("#shFoot").style.display = "block";
+    $("#shFoot").innerHTML = `<button class="btn pri wide" data-act="prodsave" data-id="${p.id || ""}" data-kind="${p.kind}">저장</button>`;
+  }, true);
+}
+
+/* ---------- sheet plumbing ---------- */
+let sheetDraw = null;
+function sheet(title, draw, foot) {
+  sheetDraw = draw; $("#shTitle").textContent = title;
+  $("#shFoot").style.display = foot ? "block" : "none";
+  draw();
+  $("#scrim").classList.add("on"); $("#sheet").classList.add("on");
+  $("#sheet .sb").scrollTop = 0;
+}
+function closeSheet() { $("#sheet").classList.remove("on"); $("#scrim").classList.remove("on"); sheetDraw = null; }
+$("#scrim").addEventListener("click", closeSheet);
+
+/* ---------- events ---------- */
+document.addEventListener("click", e => {
+  const tb = e.target.closest("[data-tab]"); if (tb) return go(tb.dataset.tab);
+  const f = e.target.closest("[data-f]"); if (f) { ordersFilter = f.dataset.f; return renderOrders(); }
+  const sm = e.target.closest("[data-s]"); if (sm) { statsMode = sm.dataset.s; return renderStats(); }
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const a = b.dataset.act, id = b.dataset.id;
+
+  if (a === "closeSheet") return closeSheet();
+  if (a === "edit") return openOrder(id);
+  if (a === "quote") return openQuote(id);
+  if (a === "ship") {
+    const o = S.orders.find(x => x.id === id);
+    o.shipped = !o.shipped; o.shippedAt = o.shipped ? today() : null;
+    save(o.shipped ? "발송 완료로 표시했습니다" : "발송 대기로 되돌렸습니다"); return render();
+  }
+  if (a === "del") {
+    if (!confirm("이 주문을 삭제할까요? 되돌릴 수 없습니다.")) return;
+    S.orders = S.orders.filter(o => o.id !== D.id); save("삭제했습니다"); closeSheet(); return render();
+  }
+  if (a === "saveOrder") return saveOrder();
+
+  if (a === "q") {
+    const g = b.dataset.g, d = +b.dataset.d;
+    readEditorFields();
+    D[g][id] = Math.max(0, (D[g][id] || 0) + d);
+    return drawEditor();
+  }
+  if (a === "mq") { readEditorFields(); const i = +b.dataset.i;
+    D.mixes[i].qty = Math.max(1, D.mixes[i].qty + (+b.dataset.d)); return drawEditor(); }
+  if (a === "mxdel") { readEditorFields(); D.mixes.splice(+b.dataset.i, 1); return drawEditor(); }
+  if (a === "mxadd") { readEditorFields(); return openMix(null); }
+  if (a === "mxpick") { mixSel = mixSel.includes(id) ? mixSel.filter(x => x !== id) : mixSel.concat(id); return drawMix(); }
+  if (a === "mxq") { mixQty = Math.max(1, mixQty + (+b.dataset.d)); return drawMix(); }
+  if (a === "mxsave") {
+    if (mixIdx === null) D.mixes.push({ ids: mixSel.slice(), qty: mixQty });
+    else D.mixes[mixIdx] = { ids: mixSel.slice(), qty: mixQty };
+    return sheet(D.id ? "주문 수정" : "새 주문", drawEditor, true);
+  }
+
+  if (a === "qtxt") {
+    const o = S.orders.find(x => x.id === id);
+    navigator.clipboard.writeText(quoteText(o)).then(() => toast("견적 내용을 복사했습니다"), () => toast("복사할 수 없습니다"));
+    return;
+  }
+  if (a === "qimg") {
+    const o = S.orders.find(x => x.id === id);
+    quoteCanvas(o).toBlob(bl => {
+      const u = URL.createObjectURL(bl), a2 = document.createElement("a");
+      a2.href = u; a2.download = `견적서_${o.customer}_${o.date}.png`; a2.click();
+      setTimeout(() => URL.revokeObjectURL(u), 3000); toast("이미지를 저장했습니다");
+    }, "image/png");
+    return;
+  }
+
+  if (a === "cust") return openCust(b.dataset.name);
+  if (a === "cedit") return openCustEdit(b.dataset.name);
+  if (a === "csave") {
+    const n = b.dataset.name;
+    S.customers[n] = Object.assign(custInfo(n), { discount: Math.max(0, +$("#c-disc").value || 0), memo: $("#c-memo").value });
+    save("저장했습니다"); closeSheet(); return render();
+  }
+  if (a === "esave") {
+    const n = b.dataset.name;
+    S.customers[n] = Object.assign(custInfo(n), {
+      receiver: $("#e-recv").value.trim(), phone: $("#e-phone").value.trim(), address: $("#e-addr").value.trim()
+    });
+    save("배송 정보를 저장했습니다"); return openCust(n);
+  }
+  if (a === "copy") {
+    const n = b.dataset.name, info = custInfo(n), t = b.dataset.t;
+    const o = b.dataset.id ? S.orders.find(x => x.id === b.dataset.id) : custStats(n).orders[0];
+    const vars = { name: n, receiver: info.receiver || n, amount: o ? orderTotal(o) : null };
+    if (t === "receiver") return copyText(info.receiver, "받는 분을 복사했습니다");
+    if (t === "phone") return copyText(info.phone, "연락처를 복사했습니다");
+    if (t === "address") return copyText(info.address, "주소를 복사했습니다");
+    if (t === "all") return copyText([info.receiver, info.phone, info.address].filter(Boolean).join("\n"), "배송 정보를 복사했습니다");
+    if (t === "account") return copyText(fillText(S.texts.account, vars), "계좌 문구를 복사했습니다");
+    if (t === "thanks") return copyText(fillText(S.texts.thanks, vars), "감사 문구를 복사했습니다");
+    return;
+  }
+  if (a === "tsave") {
+    S.texts = { account: $("#t-acc").value, thanks: $("#t-thx").value };
+    save("문구를 저장했습니다"); return;
+  }
+  if (a === "bcopy") return copyText(JSON.stringify(S), "백업 글자를 복사했습니다. 카톡에 붙여넣어 두세요");
+  if (a === "bpaste") {
+    sheet("붙여넣어 되살리기", () => {
+      $("#shBody").innerHTML = `<p class="small muted" style="margin:0 0 12px">카카오톡 등에 저장해 둔 백업 글자를 그대로 붙여넣으세요.</p>
+        <textarea id="b-paste" style="min-height:220px;font-size:12px" placeholder='{"v":1,...'></textarea>`;
+      $("#shFoot").style.display = "block";
+      $("#shFoot").innerHTML = `<button class="btn pri wide" data-act="bpsave">되살리기</button>`;
+    }, true);
+    return;
+  }
+  if (a === "bpsave") {
+    try {
+      const d = JSON.parse($("#b-paste").value.trim());
+      if (!d.products || !d.orders) throw 0;
+      if (!confirm(`주문 ${d.orders.length}건을 되살립니다. 지금 내용은 덮어써집니다.`)) return;
+      S = Object.assign(DEFAULTS(), d); snapDone = ""; save("되살렸습니다", true); closeSheet(); return render();
+    } catch (err) { return toast("백업 글자 형식이 아닙니다"); }
+  }
+  if (a === "snaps") {
+    sheet("날짜별 사본", async () => {
+      $("#shBody").innerHTML = `<div class="small muted">불러오는 중…</div>`;
+      const ks = await snapList();
+      $("#shBody").innerHTML = ks.length
+        ? `<p class="small muted" style="margin:0 0 12px">하루에 한 번 남는 사본입니다. 실수로 지웠을 때 그날로 되돌릴 수 있습니다.</p>
+           <div class="card">${ks.map(k => `<div class="list-row"><span style="flex:1" class="strong num">${k.replace(SNAP, "").replace(/-/g, ".")}</span>
+             <button class="btn sm" data-act="snapget" data-k="${k}">되살리기</button></div>`).join("")}</div>`
+        : `<div class="empty"><div class="t">사본이 아직 없습니다</div><div class="small">주문을 저장하면 그날의 사본이 남습니다.</div></div>`;
+      $("#shFoot").style.display = "none";
+    }, false);
+    return;
+  }
+  if (a === "snapget") {
+    (async () => {
+      try {
+        const v = await snapGet(b.dataset.k);
+        const d = JSON.parse(v);
+        if (!confirm(`${b.dataset.k.replace(SNAP, "")} 사본으로 되돌립니다. 지금 내용은 덮어써집니다.`)) return;
+        S = Object.assign(DEFAULTS(), d); snapDone = ""; save("되살렸습니다", true); closeSheet(); render();
+      } catch (e) { toast("사본을 불러오지 못했습니다"); }
+    })();
+    return;
+  }
+
+  if (a === "prod") return openProd(id);
+  if (a === "prodnew") return openProd(null, b.dataset.kind);
+  if (a === "prodsave") {
+    const name = $("#p-name").value.trim();
+    if (!name) { toast("색상 이름을 입력하세요"); return; }
+    const rec = { id: id || uid(), kind: b.dataset.kind, name, color: $("#p-color").value, price: Math.max(0, +$("#p-price").value || 0) };
+    const i = S.products.findIndex(p => p.id === rec.id);
+    if (i >= 0) S.products[i] = rec; else S.products.push(rec);
+    save("저장했습니다"); closeSheet(); return render();
+  }
+  if (a === "proddel") {
+    if (!confirm("이 상품을 목록에서 뺄까요?")) return;
+    S.products = S.products.filter(p => p.id !== id);
+    save("삭제했습니다"); closeSheet(); return render();
+  }
+  if (a === "shipsave") {
+    document.querySelectorAll("[data-ship]").forEach(el => {
+      const s = S.shipping.find(x => x.id === el.dataset.ship); if (s) s.fee = Math.max(0, +el.value || 0);
+    });
+    save("택배비를 저장했습니다"); return render();
+  }
+  if (a === "syncon") return syncConnect($("#sy-url").value, $("#sy-key").value);
+  if (a === "syncnow") return syncPending ? push() : pull(false);
+  if (a === "syncoff") { if (confirm("구글 시트 연결을 끊을까요? 시트의 데이터는 지워지지 않습니다.")) syncDisconnect(); return; }
+  if (a === "export") {
+    const bl = new Blob([JSON.stringify(S, null, 2)], { type: "application/json" });
+    const u = URL.createObjectURL(bl), a2 = document.createElement("a");
+    a2.href = u; a2.download = `냅킨주문_백업_${today()}.json`; a2.click();
+    setTimeout(() => URL.revokeObjectURL(u), 3000); return toast("백업 파일을 내려받았습니다");
+  }
+  if (a === "import") {
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = "application/json,.json";
+    inp.onchange = () => {
+      const fr = new FileReader();
+      fr.onload = () => {
+        try {
+          const d = JSON.parse(fr.result);
+          if (!d.products || !d.orders) throw 0;
+          if (!confirm(`주문 ${d.orders.length}건을 불러옵니다. 지금 데이터는 덮어써집니다.`)) return;
+          S = Object.assign(DEFAULTS(), d); save("불러왔습니다", true); render();
+        } catch (err) { toast("백업 파일 형식이 아닙니다"); }
+      };
+      fr.readAsText(inp.files[0]);
+    };
+    inp.click(); return;
+  }
+});
+$("#newBtn").addEventListener("click", () => openOrder(null));
+
+/* ---------- boot ---------- */
+(async function () {
+  await load();
+  go("orders");
+  if (syncOn()) pull(true);
+  if (mode === "none") toast("저장 공간이 없습니다 — 설정에서 백업하세요");
+})();
+</script>
